@@ -521,7 +521,7 @@ def part4_disturbance_rejection(p: DCMotorParams):
     print("=" * 60)
     print()
     print("  Scenario: motor holding position at 90 deg (servo hold).")
-    print("  At t = 500 ms, a load torque is applied (e.g. gravity on a robot arm,")
+    print("  At t = 1000 ms, a load torque is applied (e.g. gravity on a robot arm,")
     print("  friction in a valve, a tool engaging a workpiece).")
     print()
 
@@ -543,6 +543,7 @@ def part4_disturbance_rejection(p: DCMotorParams):
 
     print(f"  Stall torque @ 12V:    {motor_stall_torque(p)*1000:.1f} mN*m")
     print(f"  Applied disturbance:   {T_dist_amp*1000:.1f} mN*m  (30% of stall)")
+    summary = {}
     print()
 
     # Three controllers: P, PI, PID -- same gains as Part 2
@@ -573,15 +574,16 @@ def part4_disturbance_rejection(p: DCMotorParams):
         post = theta[dist_idx:]
         peak_dev = np.max(np.abs(post - r_val))
         band = 0.02 * r_val
-        recovery = float('inf')
-        for idx in range(len(post) - 1, -1, -1):
-            if abs(post[idx] - r_val) > band:
-                recovery = (idx + 1) * dt * 1000
-                break
+        if abs(post[-1] - r_val) > band:
+            recovery_txt = "not recovered (steady-state error remains)"
+            recovery = float('inf')
         else:
-            recovery = 0.0
+            outside = np.nonzero(np.abs(post - r_val) > band)[0]
+            recovery = (outside[-1] + 1) * dt * 1000 if outside.size else 0.0
+            recovery_txt = f"{recovery:.0f} ms to re-enter the 2% band"
+        summary[name] = {"peak_dev_deg": float(np.rad2deg(peak_dev)), "recovery_ms": recovery}
         print(f"  {name:<10}: peak deviation = {np.rad2deg(peak_dev):.2f} deg, "
-              f"recovery time = {recovery:.0f} ms")
+              f"recovery: {recovery_txt}")
 
     print()
 
@@ -620,6 +622,7 @@ def part4_disturbance_rejection(p: DCMotorParams):
     plt.tight_layout()
     save(fig, '09_motor_disturbance.png')
     print()
+    return summary
 
 
 # ==============================================================================

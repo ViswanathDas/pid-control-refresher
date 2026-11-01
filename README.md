@@ -1,6 +1,8 @@
 # PID Control Refresher
 
-Two standalone demos covering PID fundamentals and a realistic multi-domain system. Built as an interview-ready engineering portfolio.
+[![tests](https://github.com/ViswanathDas/pid-control-refresher/actions/workflows/tests.yml/badge.svg)](https://github.com/ViswanathDas/pid-control-refresher/actions/workflows/tests.yml)
+
+Two standalone demos covering PID fundamentals and a realistic multi-domain system. A refresher on PID design, from fundamentals to cascade control and gain scheduling.
 
 ## Demos
 
@@ -36,6 +38,20 @@ python notebooks/motor_control_demo.py
 
 ---
 
+## Key Result: disturbance rejection (DC motor, servo hold at 90 deg)
+
+A 90 mN·m load torque (30 percent of stall) is applied at t = 1000 ms.
+
+| Controller | Peak deviation | Recovery to the 2% band |
+|---|---|---|
+| P (single loop) | 22.41 deg | not recovered, steady-state error remains |
+| PID (single loop) | 11.37 deg | 944 ms |
+| Cascade (velocity PI inside, position P outside) | 2.04 deg | 37 ms |
+
+The cascade structure cuts the peak deviation about 11 times against a single-loop P controller and about 5.6 times against a single-loop PID, because the inner velocity loop reacts to the torque before it shows up as a position error. All results are from simulation.
+
+---
+
 ## Quick Start
 
 ```bash
@@ -45,6 +61,13 @@ python notebooks/motor_control_demo.py
 ```
 
 Plots are saved to `plots/`.
+
+Run the tests (they pin the numbers above):
+
+```bash
+pip install pytest
+pytest tests/ -q
+```
 
 ---
 
